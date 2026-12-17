@@ -2,8 +2,9 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 from pathlib import Path
 import json, secrets, threading, os
-room=secrets.token_urlsafe(9); key=secrets.token_urlsafe(24); epoch=secrets.token_hex(8); votes=[]; live=False; lock=threading.Lock()
+room=os.environ["ROOM_ID"].strip(); key=os.environ["TEACHER_KEY"].strip(); epoch=secrets.token_hex(8); votes=[]; live=False; lock=threading.Lock()
 class Handler(BaseHTTPRequestHandler):
+ def log_message(self,format,*args): pass
  def reply(self,code,data,kind='application/json'):
   b=data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False).encode(); self.send_response(code); self.send_header('Content-Type',kind+'; charset=utf-8'); self.send_header('Cache-Control','no-store'); self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b)
  def state(self,client): return dict(epoch=epoch,votes=[i for c,i in votes],live=live,submitted=any(c==client for c,i in votes))
@@ -35,5 +36,6 @@ class Handler(BaseHTTPRequestHandler):
    self.reply(200,self.state(client))
 if __name__=='__main__':
  port=int(os.environ.get('PORT','8765')); base=os.environ.get('PUBLIC_URL',f'http://localhost:{port}').rstrip('/')
- print('Учитель: '+base+'/?room='+room+'&teacher='+key,flush=True);print('Учні: '+base+'/?room='+room,flush=True)
+ if not os.environ.get('TEACHER_KEY'): print('Учитель: '+base+'/?room='+room+'&teacher='+key,flush=True)
+ print('Учні: '+base+'/?room='+room,flush=True)
  ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()
